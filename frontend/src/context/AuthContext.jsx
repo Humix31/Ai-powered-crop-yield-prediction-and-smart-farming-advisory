@@ -43,18 +43,17 @@ export function AuthProvider({ children }) {
     } catch (err) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail || "";
-      const detailLower = detail.toLowerCase();
-      if (
-        status === 409 ||
-        detailLower.includes("already") ||
-        detailLower.includes("email")
-      ) {
+      const detailLower = typeof detail === "string" ? detail.toLowerCase() : "";
+      
+      if (!err?.response) {
+        setAuthError("Backend server is not running.");
+      } else if (status === 409 || detailLower.includes("already") || detailLower.includes("email")) {
         setAuthError("This email is already registered. Please login instead.");
-      } else if (!err?.response) {
-        // Network / CORS error — backend unreachable
-        setAuthError("Cannot reach the server. Please check your connection or try again later.");
+      } else if (status >= 500) {
+        console.error("Server Crash details: ", err?.response?.data || err.message);
+        setAuthError("Server error");
       } else {
-        setAuthError(detail || "Registration failed. Please try again.");
+        setAuthError(typeof detail === "string" ? detail : "Registration failed. Please try again.");
       }
       return { ok: false };
     } finally {
@@ -88,13 +87,15 @@ export function AuthProvider({ children }) {
     } catch (err) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail || "";
-      if (status === 401 || status === 403 || status === 404) {
-        setAuthError("Invalid email or password. Please check and try again.");
-      } else if (!err?.response) {
-        // Network / CORS error — backend unreachable
-        setAuthError("Cannot reach the server. Please check your connection or try again later.");
+      if (!err?.response) {
+        setAuthError("Backend server is not running.");
+      } else if (status === 401 || status === 403 || status === 404) {
+        setAuthError("Invalid email or password.");
+      } else if (status >= 500) {
+        console.error("Server Crash details: ", err?.response?.data || err.message);
+        setAuthError("Server error");
       } else {
-        setAuthError(detail || "Login failed. Please try again.");
+        setAuthError(typeof detail === "string" ? detail : "Login failed.");
       }
       return { ok: false };
     } finally {
