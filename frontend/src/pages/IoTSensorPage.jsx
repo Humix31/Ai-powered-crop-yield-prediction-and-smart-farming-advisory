@@ -168,8 +168,11 @@ export default function IoTSensorPage() {
                 </thead>
                 <tbody>
                   {history.slice(0, 20).map((row, i) => {
-                    const rowAge = row.timestamp ? Date.now() - new Date(row.timestamp).getTime() : Infinity;
-                    const isStale = rowAge > 30000;
+                    const tsRaw = row.timestamp
+                      ? (row.timestamp.endsWith("Z") || row.timestamp.includes("+") ? row.timestamp : row.timestamp + "Z")
+                      : null;
+                    const rowAge = tsRaw ? Date.now() - new Date(tsRaw).getTime() : Infinity;
+                    const isStale = rowAge > 5 * 60 * 1000; // 5 minutes
                     return (
                     <tr key={i} className="transition" style={{ borderBottom: "1px solid var(--c-border)" }}>
                       <td className="px-4 py-2.5 text-xs whitespace-nowrap" style={{ color: "var(--c-text-muted)" }}>

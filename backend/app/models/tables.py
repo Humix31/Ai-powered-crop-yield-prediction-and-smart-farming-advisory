@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import DateTime, Float, Integer, String, Text, Index
 from sqlalchemy.orm import Mapped, mapped_column
@@ -18,7 +18,7 @@ class User(Base):
     language: Mapped[str] = mapped_column(String(20), default="en")
     role: Mapped[str] = mapped_column(String(30), default="farmer", index=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
 
 class Prediction(Base):
@@ -37,7 +37,7 @@ class Prediction(Base):
     deviation: Mapped[float] = mapped_column(Float, default=0)
     prediction: Mapped[float] = mapped_column(Float)
     recommendation: Mapped[str] = mapped_column(Text)
-    date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    date: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     __table_args__ = (
         Index("idx_district_crop_date", "district", "crop", "date"),
@@ -61,7 +61,7 @@ class SensorData(Base):
     device_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
     pump_status: Mapped[str] = mapped_column(String(20), default="OFF")
     esp32_status: Mapped[str] = mapped_column(String(30), default="online")
-    timestamp: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    timestamp: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     __table_args__ = (
         Index("idx_timestamp_desc", "timestamp"),
@@ -76,7 +76,7 @@ class SensorCalibration(Base):
     wet_value: Mapped[float] = mapped_column(Float, default=1200)
     pump_on_below: Mapped[float] = mapped_column(Float, default=35)
     pump_off_above: Mapped[float] = mapped_column(Float, default=65)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), index=True)
 
 
 class Weather(Base):
@@ -89,7 +89,7 @@ class Weather(Base):
     wind: Mapped[float] = mapped_column(Float)
     rainfall: Mapped[float] = mapped_column(Float)
     forecast: Mapped[str] = mapped_column(Text)
-    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     __table_args__ = (
         Index("idx_district_fetched", "district", "fetched_at"),

@@ -66,8 +66,16 @@ export default function IoTSensorWidget({ sensor, loading, compact = false }) {
   }
 
   const pumpOn = String(sensor.pump_status || "OFF").toUpperCase() === "ON";
-  const ageMs = sensor.timestamp ? Date.now() - new Date(sensor.timestamp).getTime() : Infinity;
-  const isStale = ageMs > 30000;
+  // Append 'Z' so the browser treats the UTC-naive timestamp from SQLite as UTC.
+  // Without it, some browsers parse it as local time and the age calc is wrong.
+  const tsRaw = sensor.timestamp
+    ? (sensor.timestamp.endsWith("Z") || sensor.timestamp.includes("+") ? sensor.timestamp : sensor.timestamp + "Z")
+    : null;
+  const ageMs = tsRaw ? Date.now() - new Date(tsRaw).getTime() : Infinity;
+  // 5-minute stale window: ESP32 posts every 30 s, but Render free tier cold-
+  // starts and network round-trips can add many seconds of delay.
+  const STALE_THRESHOLD_MS = 5 * 60 * 1000; // 5 minutes
+  const isStale = ageMs > STALE_THRESHOLD_MS;
   const esp32Online = !isStale;
   
   const moisture = sensor.soil_moisture ?? 0;
