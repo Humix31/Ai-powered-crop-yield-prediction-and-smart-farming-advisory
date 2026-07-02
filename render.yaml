@@ -1,36 +1,35 @@
 services:
   - type: web
-    name: smart-crop-yield-api
+    name: smart-crop-yield-platform
     env: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Root directory: leave blank (project root)
+    buildCommand: >-
+      cd frontend && npm install && npm run build &&
+      cd ../backend && pip install -r requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
       - key: ENVIRONMENT
         value: production
       - key: JWT_SECRET_KEY
         generateValue: true
+      - key: WEATHER_API_KEY
+        sync: false
       - key: OPENWEATHER_API_KEY
         sync: false
+      - key: WEATHER_UNITS
+        value: metric
       - key: CORS_ORIGINS
-        value: http://localhost:5173,http://127.0.0.1:5173,https://smart-crop-yield-platform.vercel.app
+        value: "http://localhost:5173,http://127.0.0.1:5173"
       - key: CORS_ORIGIN_REGEX
-        value: https://.*\.vercel\.app
+        value: "https://.*\\.onrender\\.com"
+      # VITE_API_URL is intentionally NOT set here — the Vite build inside the
+      # buildCommand uses frontend/.env.production which has VITE_API_URL= (empty),
+      # so the React app will call /api/* on the same Render domain.
       - key: DATABASE_URL
-        fromDatabase:
-          name: smart-crop-yield-db
-          property: connectionString
-  - type: web
-    name: smart-crop-yield-frontend
-    env: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_API_BASE_URL
-        value: https://smart-crop-yield-platform.onrender.com/api
-
-databases:
-  - name: smart-crop-yield-db
-    databaseName: smartcrop
-    user: smartcrop
+        value: "sqlite:///./smart_crop.db"
+        # For a persistent PostgreSQL database on Render uncomment and configure:
+        # fromDatabase:
+        #   name: smart-crop-yield-db
+        #   property: connectionString

@@ -4,18 +4,28 @@ import axios from "axios";
  * Resolve the backend API base URL.
  *
  * Priority:
- *  1. VITE_API_URL env var (set in .env / .env.production / Vercel dashboard).
- *     The env var should be the backend root WITHOUT a trailing slash and WITHOUT /api.
- *     e.g.  http://localhost:8000   or   https://smart-crop.onrender.com
- *  2. Hard-coded localhost fallback (for bare `npm run dev` without a .env file).
+ *  1. VITE_API_URL env var — set to the backend root WITHOUT a trailing slash
+ *     and WITHOUT /api.  e.g.  http://localhost:8000
+ *     Leave it EMPTY (VITE_API_URL=) for single-server Render deployments where
+ *     FastAPI serves both frontend and backend on the same origin.
+ *  2. Empty string → "/api"  (same-domain; no CORS needed)
+ *  3. Localhost fallback → only when running bare `npm run dev` with no .env.
  */
 function resolveApiBaseUrl() {
   const base = import.meta.env.VITE_API_URL;
-  if (base && base.trim()) {
+
+  // If VITE_API_URL is set, use it
+  if (base && base.trim() !== "") {
     return base.trim().replace(/\/$/, "") + "/api";
   }
-  // Fallback — only reached if .env is missing entirely
-  return "http://127.0.0.1:8000/api";
+
+  // Local Vite development
+  if (import.meta.env.DEV) {
+    return "http://127.0.0.1:8000/api";
+  }
+
+  // Production same-server Render deployment
+  return "/api";
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();

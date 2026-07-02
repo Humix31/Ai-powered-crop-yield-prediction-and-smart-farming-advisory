@@ -1,4 +1,3 @@
-from fastapi.middleware.cors import CORSMiddleware
 import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
@@ -11,7 +10,6 @@ from app.api import auth, predictions, sensors, weather
 from app.core.config import get_settings
 from sqlalchemy import inspect, text
 from app.db.session import Base, engine
-
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -98,10 +96,6 @@ def ensure_sqlite_columns():
                 "soil_ph": "FLOAT DEFAULT 0",
                 "rainfall": "FLOAT DEFAULT 0",
                 "soil_raw": "FLOAT",
-                "nitrogen": "FLOAT",
-                "phosphorus": "FLOAT",
-                "potassium": "FLOAT",
-                "device_id": "VARCHAR(50)",
                 "pump_status": "VARCHAR(20) DEFAULT 'OFF'",
                 "esp32_status": "VARCHAR(30) DEFAULT 'offline'",
             }
@@ -169,6 +163,31 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(predictions.router, prefix="/api")
 app.include_router(sensors.router, prefix="/api")
 app.include_router(weather.router, prefix="/api")
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+if FRONTEND_DIST.exists():
+    assets_dir = FRONTEND_DIST / "assets"
+
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_react_app(full_path: str):
+        if full_path.startswith("api") or full_path in ["docs", "openapi.json"]:
+            return {"detail": "Not Found"}
+
+        requested_file = FRONTEND_DIST / full_path
+
+        if requested_file.exists() and requested_file.is_file():
+            return FileResponse(requested_file)
+
+        return FileResponse(FRONTEND_DIST / "index.html")
+
 
 
 @app.get("/", response_class=HTMLResponse)

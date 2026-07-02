@@ -105,10 +105,10 @@ Content-Type: application/json
 http://localhost:8000/api/sensors
 ```
 
-### Deployed Testing URL (replace with your Render URL)
+### Deployed Testing URL
 
 ```text
-https://your-backend-url.onrender.com/api/sensors
+https://smart-crop-yield-platform-12.onrender.com/api/sensors
 ```
 
 ### ESP32 from Hardware (LAN)
@@ -142,42 +142,103 @@ curl -X POST http://localhost:8000/api/sensors \
 
 ---
 
-## Cloudflare Pages Frontend Deployment
+## Single Render Web Service Deployment
 
-### Build Settings
+Everything — React frontend and FastAPI backend — runs from **one Render Web Service**.
+The Vite production build is created during the build step, and FastAPI serves the compiled
+`frontend/dist/` directory alongside all API routes.
+
+### How It Works
+
+```
+Browser → https://smart-crop-yield-platform-12.onrender.com/
+           │
+           ├─ /api/*       → FastAPI handlers (auth, weather, sensors, predictions)
+           ├─ /docs         → FastAPI Swagger UI
+           └─ /login /dashboard /weather … → React index.html (SPA routing)
+```
+
+No CORS issues because the frontend and backend share the same origin.
+
+---
+
+### Render Dashboard — New Web Service Settings
 
 | Setting | Value |
 |---|---|
-| Framework | React / Vite |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Node.js version | 18 or higher |
+| **Environment** | Python |
+| **Root Directory** | *(leave blank — project root)* |
+| **Build Command** | `cd frontend && npm install && npm run build && cd ../backend && pip install -r requirements.txt` |
+| **Start Command** | `cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 
-### Environment Variable in Cloudflare Pages Dashboard
+### Render Environment Variables
 
-```text
-VITE_API_URL=https://your-backend-url.onrender.com
-```
-
-**Do NOT add `/api` at the end** — the app appends it automatically.
-
-### Backend CORS for Cloudflare Pages
-
-In `backend/.env`, add your Cloudflare Pages URL:
+Set these in **Render → Service → Environment**:
 
 ```text
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://your-app.pages.dev
+PYTHON_VERSION=3.11.9
+WEATHER_API_KEY=your_openweathermap_key
+OPENWEATHER_API_KEY=your_openweathermap_key
+WEATHER_UNITS=metric
+JWT_SECRET_KEY=your_secure_random_secret_key
 ```
 
-The backend also auto-allows all `*.pages.dev` and `*.vercel.app` subdomains via regex.
+> **Do NOT set `VITE_API_URL`** on Render. The frontend build uses
+> `frontend/.env.production` which has `VITE_API_URL=` (empty), so the
+> React app calls `/api/*` on the same domain automatically.
 
-### Build Verification
+CORS is not needed for same-domain traffic. The `CORS_ORIGINS` variable
+only matters if you ever run separate local dev (`http://localhost:5173`).
+
+---
+
+### Local Test (Single-Server Mode)
+
+```powershell
+# Step 1 — build the React frontend
+cd frontend
+npm.cmd install
+npm.cmd run build
+cd ..
+
+# Step 2 — start the unified FastAPI server
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
+```
+
+Then open:
+
+| URL | Expected Result |
+|---|---|
+| `http://127.0.0.1:8000/` | React app (redirects to /login or /dashboard) |
+| `http://127.0.0.1:8000/login` | React Login page |
+| `http://127.0.0.1:8000/register` | React Register page |
+| `http://127.0.0.1:8000/dashboard` | React Dashboard (requires login) |
+| `http://127.0.0.1:8000/weather` | React Weather page |
+| `http://127.0.0.1:8000/sensors` | React Sensors/IoT page |
+| `http://127.0.0.1:8000/history` | React History page |
+| `http://127.0.0.1:8000/docs` | FastAPI Swagger UI |
+| `http://127.0.0.1:8000/api/health` | `{"status":"ok"}` JSON |
+
+**Refresh any SPA route** (`/dashboard`, `/weather`, `/sensors`) — the server
+returns `index.html` and React Router handles the path. No 404.
+
+---
+
+### Frontend-Only Dev Mode (unchanged)
+
+You can still run frontend and backend separately during development:
 
 ```bash
+# Terminal 1 — backend
+cd backend
+uvicorn app.main:app --reload
+
+# Terminal 2 — frontend (uses http://127.0.0.1:8000 via frontend/.env)
 cd frontend
-npm run build
-# Should produce dist/ folder with no errors
+npm run dev
 ```
+
+`frontend/.env` still has `VITE_API_URL=https://smart-crop-yield-platform-12.onrender.com` for local dev that targets the live backend.
 
 ---
 
@@ -189,50 +250,33 @@ Backend (`backend/.env`):
 DATABASE_URL=sqlite:///./smart_crop.db
 JWT_SECRET_KEY=change-this-before-production
 OPENWEATHER_API_KEY=your_api_key_here
+WEATHER_API_KEY=your_api_key_here
 MODEL_DIR=./models
-CORS_ORIGINS=http://localhost:5173,https://your-app.pages.dev
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-Frontend (`frontend/.env`):
+Frontend dev (`frontend/.env`):
 
 ```text
-VITE_API_URL=http://localhost:8000
+VITE_API_URL=http://127.0.0.1:8000
 ```
 
-Frontend production (`frontend/.env.production` or Cloudflare env variable):
+Frontend production (`frontend/.env.production`):
 
 ```text
-VITE_API_URL=https://your-backend-url.onrender.com
+VITE_API_URL=https://smart-crop-yield-platform-12.onrender.com
 ```
-
----
-
-## Weather API
-
-Weather is fetched using Tamil Nadu district latitude/longitude coordinates (no city name ambiguity). If coordinates are not found for a district, falls back to city name search. Wind speed is converted from m/s to km/h.
-
-1. Set `OPENWEATHER_API_KEY` in `backend/.env`
-2. Restart backend
-3. Test:
-
-```bash
-curl http://127.0.0.1:8000/api/weather/Madurai
-curl http://127.0.0.1:8000/api/weather/debug/Madurai
-```
-
----
-
-## Light / Dark Theme
-
-- Theme toggle is in the sidebar (sun/moon icon).
-- Selected theme is saved in `localStorage` under `smartCropTheme`.
-- On page refresh, the saved theme is restored before React renders (no flash).
 
 ---
 
 ## Production Notes
 
-- Use PostgreSQL in production: `DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB`
-- Replace `JWT_SECRET_KEY` with a strong secret.
-- Configure CORS to your deployed frontend domain.
-- Mount or upload the four `.pkl` files to `backend/models/`.
+- **Database**: SQLite is used by default and persists as `smart_crop.db`.
+  For persistent storage on Render Free tier, note that the filesystem is
+  ephemeral — use a Render PostgreSQL database for production:
+  `DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB`
+- **JWT secret**: Always set `JWT_SECRET_KEY` to a strong random value.
+- **Model files**: Place `crop_model.pkl`, `district_encoder.pkl`,
+  `crop_encoder.pkl`, `season_encoder.pkl` in `backend/models/`.
+  If missing, a demo estimator is used automatically.
+
