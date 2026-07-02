@@ -1,3 +1,4 @@
+from fastapi.middleware.cors import CORSMiddleware
 import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
@@ -97,6 +98,10 @@ def ensure_sqlite_columns():
                 "soil_ph": "FLOAT DEFAULT 0",
                 "rainfall": "FLOAT DEFAULT 0",
                 "soil_raw": "FLOAT",
+                "nitrogen": "FLOAT",
+                "phosphorus": "FLOAT",
+                "potassium": "FLOAT",
+                "device_id": "VARCHAR(50)",
                 "pump_status": "VARCHAR(20) DEFAULT 'OFF'",
                 "esp32_status": "VARCHAR(30) DEFAULT 'offline'",
             }
@@ -154,6 +159,7 @@ logger.info(f"Starting {settings.app_name} in {settings.environment} mode")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

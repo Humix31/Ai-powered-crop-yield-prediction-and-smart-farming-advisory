@@ -1,7 +1,6 @@
-<<<<<<< HEAD
-﻿# Smart Crop Yield Prediction Platform
+# Smart Crop Yield Prediction Platform
 
-A production-oriented full-stack platform for farmers and agriculture officers. It includes a React dashboard, FastAPI backend, SQLite/PostgreSQL persistence, JWT authentication, OpenWeatherMap integration, ESP32 sensor ingestion, multilingual UI, Tamil voice input, charts, map view, recommendations, and automatic loading of the existing Random Forest `.pkl` model files.
+A production-oriented full-stack platform for farmers and agriculture officers. It includes a React dashboard, FastAPI backend, SQLite/PostgreSQL persistence, JWT authentication, OpenWeatherMap integration (with Tamil Nadu district coordinates), ESP32 sensor ingestion (temperature, humidity, soil moisture, NPK, pump), multilingual UI, and AI crop yield prediction.
 
 ## Project Structure
 
@@ -9,22 +8,24 @@ A production-oriented full-stack platform for farmers and agriculture officers. 
 smart-crop-yield-platform/
   backend/
     app/
-      api/                 FastAPI routes
+      api/                 FastAPI routes (auth, predictions, sensors, weather)
       core/                config and security
       db/                  SQLAlchemy session
-      models/              database tables
+      models/              database tables (SensorData has NPK fields)
       schemas/             Pydantic DTOs
-      services/            AI prediction and weather integrations
+      services/            AI prediction and weather integrations (coord-based)
     models/                place crop_model.pkl and encoders here
     requirements.txt
     .env.example
   frontend/
     src/
+      context/             AuthContext, ThemeContext (light/dark)
       i18n/locales/        English, Tamil, Hindi, Malayalam, Telugu, Kannada
-      services/api.js
+      services/api.js      uses VITE_API_URL
       App.jsx
     package.json
-    .env.example
+    .env                   VITE_API_URL=http://localhost:8000
+    .env.production        VITE_API_URL=https://your-backend-url.onrender.com
   DEPLOYMENT.md
   render.yaml
 ```
@@ -60,163 +61,178 @@ API docs: `http://localhost:8000/docs`
 ```bash
 cd frontend
 npm install
-copy .env.example .env
 npm run dev
 ```
 
 Frontend: `http://localhost:5173`
 
+---
+
 ## ESP32 Sensor API
 
-Send readings every few seconds. `soil_raw` is the direct ADC value from the ESP32 soil moisture sensor; `soil_moisture` can still be sent for compatibility, but the dashboard can calculate calibrated moisture from `soil_raw`.
+### POST Endpoint
 
 ```http
 POST /api/sensors
 Content-Type: application/json
-
-{
-  "temperature": 31.5,
-  "humidity": 68,
-  "soil_raw": 2850,
-  "soil_moisture": 41,
-  "soil_ph": 0,
-  "rainfall": 0,
-  "pump_status": "ON",
-  "esp32_status": "online"
-}
 ```
 
-Calibration is available through the backend and dashboard:
-
-```http
-GET /api/sensors/calibration
-POST /api/sensors/calibration
-```
-
-Use the calibration panel like this:
-
-1. Put the probe in dry soil or open air and click **Set current as dry**.
-2. Put the probe in wet soil or water and click **Set current as wet**.
-3. Set pump thresholds, then save calibration.
-
-The moisture formula is:
-
-```text
-moisture_percent = ((dry_value - soil_raw) / (dry_value - wet_value)) * 100
-```
-
-Clamp the final value between 0 and 100 in ESP32 firmware if you calculate it on-device. The backend stores raw readings, calibrated thresholds, `pump_status`, and `esp32_status` without breaking the existing sensor dashboard.
-
-## Key Environment Variables
-
-Backend:
-
-```text
-DATABASE_URL=sqlite:///./smart_crop.db
-JWT_SECRET_KEY=change-this-before-production
-OPENWEATHER_API_KEY=your_api_key_here
-MODEL_DIR=./models
-CORS_ORIGINS=http://localhost:5173
-```
-
-Frontend:
-
-```text
-VITE_API_BASE_URL=http://localhost:8000/api
-VITE_GOOGLE_MAPS_EMBED_KEY=
-```
-
-## Production Notes
-
-- Use PostgreSQL in production: `DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB`.
-- Replace `JWT_SECRET_KEY` with a strong secret.
-- Configure CORS to the deployed frontend domain only.
-- Mount or upload the four `.pkl` files to `backend/models/`.
-- Add real Google OAuth verification before enabling public Google login. The current endpoint is a backend placeholder for frontend integration.
-
-
-## Weather API Setup
-
-The backend loads the OpenWeatherMap key from `backend/.env`. Do not put the API key in frontend code.
-
-1. Open `backend/.env` or copy `backend/.env.example` to `.env`.
-2. Set:
-
-```text
-OPENWEATHER_API_KEY=your_api_key_here
-```
-
-3. Restart the FastAPI backend.
-4. Test:
-
-```bash
-curl http://127.0.0.1:8000/api/weather/Tiruchirappalli
-```
-
-If `OPENWEATHER_API_KEY` is empty or the API call fails, the backend returns demo weather with this message: `Live weather API key is not configured. Demo weather data is shown.`
-
-## Official Tamil Nadu Location Dataset Required
-
-The app intentionally does not ship fake taluk/village data. To enable the District -> Taluk -> Village dropdowns, provide an official government CSV/JSON from one of these sources:
-
-- Tamil Nadu Government district/taluk/village dataset
-- Local Government Directory (LGD) official CSV/JSON
-- Government gazette administrative division dataset
-- Census/government village directory
-
-Required normalized JSON shape:
+### JSON Body Example (all fields)
 
 ```json
 {
-  "Madurai": {
-    "Madurai North": ["Official Village 1", "Official Village 2"],
-    "Madurai South": ["Official Village 3"]
-  }
+  "temperature": 31.5,
+  "humidity": 68,
+  "soil_moisture": 41,
+  "soil_raw": 2850,
+  "soil_ph": 6.5,
+  "rainfall": 0,
+  "nitrogen": 42.0,
+  "phosphorus": 18.5,
+  "potassium": 205.0,
+  "pump_status": "ON",
+  "esp32_status": "online",
+  "device_id": "ESP32-FARM-01"
 }
 ```
 
-Run the importer after downloading an official CSV/JSON:
+> `nitrogen`, `phosphorus`, `potassium`, `soil_raw`, `device_id` are optional.
+> `pump_status` must be `"ON"` or `"OFF"`. `esp32_status` must be `"online"` or `"offline"`.
 
-```bash
-python backend/scripts/import_tn_villages.py official_villages.csv --output frontend/src/data/tamilNaduLocations.json
+### Local Testing URL
+
+```text
+http://localhost:8000/api/sensors
 ```
 
-The importer refuses files with no village rows, does not generate fake villages, and writes the normalized data to `frontend/src/data/tamilNaduLocations.json`.
+### Deployed Testing URL (replace with your Render URL)
 
-## ESP32 Connection From Hardware
+```text
+https://your-backend-url.onrender.com/api/sensors
+```
 
-The ESP32 must post to your laptop IP address on the same Wi-Fi network. Do not use `127.0.0.1` in ESP32 code because that points back to the ESP32 itself.
+### ESP32 from Hardware (LAN)
 
-Find your laptop IP on Windows:
+Find your laptop IP:
 
 ```powershell
 ipconfig
 ```
 
-Look for the Wi-Fi adapter `IPv4 Address`, for example `192.168.x.x`. Use that address in the ESP32 HTTP URL:
+Use that in ESP32 firmware:
 
 ```text
 http://192.168.x.x:8000/api/sensors
 ```
 
-Run the backend so other devices on the network can reach it:
+Run backend accessible on LAN:
 
 ```bash
 cd backend
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Run the frontend locally:
+### Quick curl Test
+
+```bash
+curl -X POST http://localhost:8000/api/sensors \
+  -H "Content-Type: application/json" \
+  -d "{\"temperature\":30,\"humidity\":65,\"soil_moisture\":45,\"soil_ph\":6.5,\"rainfall\":0,\"nitrogen\":40,\"phosphorus\":18,\"potassium\":200,\"pump_status\":\"OFF\",\"esp32_status\":\"online\"}"
+```
+
+---
+
+## Cloudflare Pages Frontend Deployment
+
+### Build Settings
+
+| Setting | Value |
+|---|---|
+| Framework | React / Vite |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Node.js version | 18 or higher |
+
+### Environment Variable in Cloudflare Pages Dashboard
+
+```text
+VITE_API_URL=https://your-backend-url.onrender.com
+```
+
+**Do NOT add `/api` at the end** — the app appends it automatically.
+
+### Backend CORS for Cloudflare Pages
+
+In `backend/.env`, add your Cloudflare Pages URL:
+
+```text
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://your-app.pages.dev
+```
+
+The backend also auto-allows all `*.pages.dev` and `*.vercel.app` subdomains via regex.
+
+### Build Verification
 
 ```bash
 cd frontend
-npm run dev -- --host 127.0.0.1 --port 5173
+npm run build
+# Should produce dist/ folder with no errors
 ```
 
-Windows Firewall may ask to allow Python/Uvicorn. Allow it on your private network so ESP32 requests can reach the backend.
+---
 
+## Key Environment Variables
 
-=======
-# Ai-powered-crop-yield-prediction-and-smart-farming-advisory
-AI Powered Crop Yield Prediction and Smart Farming Advisory helps farmers predict crop yield using crop, season, area, rainfall, weather, and soil data. It also gives useful advice on irrigation, fertilizer, pest control, and crop management to improve productivity and reduce farming risks.
->>>>>>> 7e373f1b8ef099aa0d0b621eb940ce030cbb5d75
+Backend (`backend/.env`):
+
+```text
+DATABASE_URL=sqlite:///./smart_crop.db
+JWT_SECRET_KEY=change-this-before-production
+OPENWEATHER_API_KEY=your_api_key_here
+MODEL_DIR=./models
+CORS_ORIGINS=http://localhost:5173,https://your-app.pages.dev
+```
+
+Frontend (`frontend/.env`):
+
+```text
+VITE_API_URL=http://localhost:8000
+```
+
+Frontend production (`frontend/.env.production` or Cloudflare env variable):
+
+```text
+VITE_API_URL=https://your-backend-url.onrender.com
+```
+
+---
+
+## Weather API
+
+Weather is fetched using Tamil Nadu district latitude/longitude coordinates (no city name ambiguity). If coordinates are not found for a district, falls back to city name search. Wind speed is converted from m/s to km/h.
+
+1. Set `OPENWEATHER_API_KEY` in `backend/.env`
+2. Restart backend
+3. Test:
+
+```bash
+curl http://127.0.0.1:8000/api/weather/Madurai
+curl http://127.0.0.1:8000/api/weather/debug/Madurai
+```
+
+---
+
+## Light / Dark Theme
+
+- Theme toggle is in the sidebar (sun/moon icon).
+- Selected theme is saved in `localStorage` under `smartCropTheme`.
+- On page refresh, the saved theme is restored before React renders (no flash).
+
+---
+
+## Production Notes
+
+- Use PostgreSQL in production: `DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB`
+- Replace `JWT_SECRET_KEY` with a strong secret.
+- Configure CORS to your deployed frontend domain.
+- Mount or upload the four `.pkl` files to `backend/models/`.

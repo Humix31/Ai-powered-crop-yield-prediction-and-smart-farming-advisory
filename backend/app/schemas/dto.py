@@ -79,10 +79,14 @@ class SensorIn(BaseModel):
     humidity: float
     soil_moisture: float
     soil_raw: float | None = None
-    soil_ph: float
-    rainfall: float
+    soil_ph: float | None = 0.0
+    rainfall: float | None = 0.0
+    nitrogen: float | None = None
+    phosphorus: float | None = None
+    potassium: float | None = None
+    device_id: str | None = None
     pump_status: str = "OFF"
-    esp32_status: str = "online"
+    esp32_status: str | None = "online"
 
 
 class SensorOut(SensorIn):
@@ -112,10 +116,18 @@ class WeatherOut(BaseModel):
     district: str
     temperature: float
     humidity: float
-    wind: float
+    # wind_speed is the canonical field; wind is a backward-compat alias
+    wind_speed: float | None = None
+    wind: float | None = None
     rainfall: float
     condition: str | None = None
     alert: str | None = None
+    location_used: str | None = None
+    location_level: str | None = None   # "village" | "taluk" | "district"
+    location_note: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    last_updated: str | None = None
     forecast: list[dict]
     source: str | None = None
     message: str | None = None

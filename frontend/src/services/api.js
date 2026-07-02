@@ -1,22 +1,28 @@
 import axios from "axios";
 
-const DEPLOYED_API_BASE_URL = "https://smart-crop-yield-platform.onrender.com/api";
-const LOCAL_API_BASE_URL = "http://127.0.0.1:8000/api";
-
+/**
+ * Resolve the backend API base URL.
+ *
+ * Priority:
+ *  1. VITE_API_URL env var (set in .env / .env.production / Vercel dashboard).
+ *     The env var should be the backend root WITHOUT a trailing slash and WITHOUT /api.
+ *     e.g.  http://localhost:8000   or   https://smart-crop.onrender.com
+ *  2. Hard-coded localhost fallback (for bare `npm run dev` without a .env file).
+ */
 function resolveApiBaseUrl() {
-  const configured = import.meta.env.VITE_API_BASE_URL;
-  if (configured) return configured;
-
-  const hostname = window.location.hostname;
-  const isLocal = hostname === "localhost" || hostname === "127.0.0.1";
-  return isLocal ? LOCAL_API_BASE_URL : DEPLOYED_API_BASE_URL;
+  const base = import.meta.env.VITE_API_URL;
+  if (base && base.trim()) {
+    return base.trim().replace(/\/$/, "") + "/api";
+  }
+  // Fallback — only reached if .env is missing entirely
+  return "http://127.0.0.1:8000/api";
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000
+  timeout: 15000,
 });
 
 api.interceptors.request.use((config) => {
@@ -25,26 +31,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-export async function getWeather(district) {
-  const { data } = await api.get(`/weather/${encodeURIComponent(district)}`);
-  return data;
-}
-
-export async function predictYield(payload) {
-  const { data } = await api.post("/predictions", payload);
-  return data;
-}
-
-export async function getPredictionHistory() {
-  const { data } = await api.get("/predictions/history");
-  return data;
-}
-
-export async function getSensorData() {
-  const { data } = await api.get("/sensors/latest");
-  return data;
-}
-
+// Auth
 export async function loginUser(payload) {
   const { data } = await api.post("/auth/login", payload);
   return data;
@@ -55,13 +42,55 @@ export async function registerUser(payload) {
   return data;
 }
 
+export async function getCurrentUser() {
+  const { data } = await api.get("/auth/me");
+  return data;
+}
+
 export async function getUsers() {
   const { data } = await api.get("/auth/users");
   return data;
 }
 
-export async function getCurrentUser() {
-  const { data } = await api.get("/auth/me");
+// Predictions
+export async function predictYield(payload) {
+  const { data } = await api.post("/predictions", payload);
+  return data;
+}
+
+export async function getPredictionHistory() {
+  const { data } = await api.get("/predictions/history");
+  return data;
+}
+
+// Weather — primary endpoint uses query params: district, taluk (optional), village (optional)
+// WEATHER_API_KEY is NEVER sent from frontend; it lives only in backend/.env
+export async function getWeather({ district, taluk, village } = {}) {
+  if (!district) throw new Error("district is required");
+  const params = new URLSearchParams({ district });
+  if (taluk) params.append("taluk", taluk);
+  if (village) params.append("village", village);
+  const { data } = await api.get(`/weather/current?${params.toString()}`);
+  return data;
+}
+
+// Legacy helper — district-only, kept for any external callers
+export async function getWeatherByDistrict(district) {
+  const { data } = await api.get(`/weather/${encodeURIComponent(district)}`);
+  return data;
+}
+
+// Sensors / IoT
+export async function getLatestSensorData() {
+  const { data } = await api.get("/sensors/latest");
+  return data;
+}
+
+/** @deprecated Use getLatestSensorData */
+export const getSensorData = getLatestSensorData;
+
+export async function getSensorHistory() {
+  const { data } = await api.get("/sensors/history");
   return data;
 }
 
@@ -73,4 +102,21 @@ export async function getSensorCalibration() {
 export async function saveSensorCalibration(payload) {
   const { data } = await api.post("/sensors/calibration", payload);
   return data;
+}
+
+// Location: backend has no REST endpoints; data lives in src/data/tamilNaduLocations.js
+// These wrappers exist for future backend integration
+export async function getDistricts() {
+  const { districts } = await import("../data/tamilNaduLocations.js");
+  return districts;
+}
+
+export async function getTaluks(district) {
+  const { getTaluks: _getTaluks } = await import("../data/tamilNaduLocations.js");
+  return _getTaluks(district);
+}
+
+export async function getVillages(district, taluk) {
+  const { getVillages: _getVillages } = await import("../data/tamilNaduLocations.js");
+  return _getVillages(district, taluk);
 }

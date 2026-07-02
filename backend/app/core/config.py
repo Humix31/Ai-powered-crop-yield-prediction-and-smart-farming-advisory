@@ -1,4 +1,4 @@
-﻿from functools import lru_cache
+from functools import lru_cache
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     openweather_api_key: str = ""
     openweather_base_url: str = "https://api.openweathermap.org/data/2.5"
     model_dir: str = "./models"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,https://smart-crop-yield-platform.vercel.app"
+    cors_origin_regex: str | None = r"https://(.*\.vercel\.app|.*\.pages\.dev)|http://(localhost|127\.0\.0\.1):517[0-9]"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

@@ -160,9 +160,18 @@
   "calibrationSaved": "மண் calibration சேமிக்கப்பட்டது.",
   "calibrationFailed": "மண் calibration சேமிக்க முடியவில்லை.",
   "loginGateHelper": "Register or login first. Farmers can access prediction, weather, and dashboard only after login.",
-  "loginRequired": "Please register or login before using prediction.",
-  "predictionFormIncomplete": "Please select district, crop, season, and area before predicting.",
-  "account": "Account",
-  "signedInFarmer": "Farmer: {{name}}",
-  "officialVillageDataLoaded": "Official panchayat villages loaded"
+  "loginRequired": "கணிப்பை பயன்படுத்த முன் பதிவு செய்யவும் அல்லது உள்நுழையவும்.",
+  "predictionFormIncomplete": "கணிக்கு முன் மாவட்டம், பயிர், பருவம், பரப்பளவு தேர்வு செய்யவும்.",
+  "account": "கணக்கு",
+  "signedInFarmer": "விவசாயி: {{name}}",
+  "officialVillageDataLoaded": "அதிகாரப்பூர்வ பஞ்சாயத்து கிராமங்கள் ஏற்றப்பட்டுள்ளன",
+  "iotSensors": "IoT உணரிகள்",
+  "sensors": "உணரிகள்",
+  "history": "வரலாறு",
+  "profile": "சுயவிவரம்",
+  "predict": "கணிக்கவும்",
+  "soilTemperature": "மண் வெப்பநிலை",
+  "motorStatus": "மோட்டார் நிலை",
+  "lastUpdated": "கடைசியாக புதுப்பிக்கப்பட்டது",
+  "sensorOffline": "ESP32 உணரி இன்னும் இணைக்கப்படவில்லை."
 }

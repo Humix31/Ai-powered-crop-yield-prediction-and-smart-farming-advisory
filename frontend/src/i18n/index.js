@@ -8,6 +8,19 @@ import ml from "./locales/ml.json";
 import te from "./locales/te.json";
 import kn from "./locales/kn.json";
 
+const STORAGE_KEY = "smartCropLang";
+
+// Read the persisted language from localStorage (falls back to "en")
+const savedLang = (() => {
+  try {
+    const lang = localStorage.getItem(STORAGE_KEY);
+    const supported = ["en", "ta", "hi", "ml", "te", "kn"];
+    return lang && supported.includes(lang) ? lang : "en";
+  } catch {
+    return "en";
+  }
+})();
+
 i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
@@ -15,11 +28,20 @@ i18n.use(initReactI18next).init({
     hi: { translation: hi },
     ml: { translation: ml },
     te: { translation: te },
-    kn: { translation: kn }
+    kn: { translation: kn },
   },
-  lng: "en",
+  lng: savedLang,
   fallbackLng: "en",
-  interpolation: { escapeValue: false }
+  interpolation: { escapeValue: false },
+});
+
+// Persist every language change to localStorage
+i18n.on("languageChanged", (lng) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, lng);
+  } catch {
+    // localStorage unavailable — silently ignore
+  }
 });
 
 export default i18n;

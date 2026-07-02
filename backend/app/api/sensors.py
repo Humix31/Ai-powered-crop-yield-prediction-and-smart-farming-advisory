@@ -30,7 +30,9 @@ def ingest_sensor(payload: SensorIn, db: Session = Depends(get_db)):
     """
     try:
         pump_status = payload.pump_status.upper().strip()
-        esp32_status = payload.esp32_status.lower().strip()
+        # esp32_status is optional — default to "online" if not supplied by firmware
+        raw_status = payload.esp32_status or "online"
+        esp32_status = raw_status.lower().strip()
 
         if not (0 <= payload.temperature <= 60):
             raise HTTPException(status_code=400, detail="Temperature out of range (0-60 C)")
@@ -40,14 +42,17 @@ def ingest_sensor(payload: SensorIn, db: Session = Depends(get_db)):
             raise HTTPException(status_code=400, detail="Soil moisture must be 0-100%")
         if payload.soil_raw is not None and payload.soil_raw < 0:
             raise HTTPException(status_code=400, detail="soil_raw cannot be negative")
-        if not (0 <= payload.soil_ph <= 14):
-            raise HTTPException(status_code=400, detail="Soil pH must be 0-14")
-        if payload.rainfall < 0:
+        # soil_ph is optional — only validate if provided and non-zero
+        if payload.soil_ph is not None and payload.soil_ph != 0.0:
+            if not (0 <= payload.soil_ph <= 14):
+                raise HTTPException(status_code=400, detail="Soil pH must be 0-14")
+        # rainfall is optional — only validate if provided
+        if payload.rainfall is not None and payload.rainfall < 0:
             raise HTTPException(status_code=400, detail="Rainfall cannot be negative")
         if pump_status not in {"ON", "OFF"}:
             raise HTTPException(status_code=400, detail="pump_status must be ON or OFF")
         if esp32_status not in {"online", "offline"}:
-            raise HTTPException(status_code=400, detail="esp32_status must be online or offline")
+            esp32_status = "online"  # gracefully accept unknown values
 
         row = SensorData(
             **payload.model_dump(exclude={"pump_status", "esp32_status"}),

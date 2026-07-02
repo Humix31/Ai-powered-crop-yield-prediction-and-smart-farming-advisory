@@ -1,5 +1,5 @@
 {
-  "appName": "Smart Crop Yield",
+  "appName": "Smart Farming",
   "dashboard": "Dashboard",
   "predictYield": "Predict Yield",
   "weather": "Weather",
@@ -8,7 +8,7 @@
   "lightMode": "Light mode",
   "darkMode": "Dark mode",
   "dashboardBadge": "Tamil Nadu farmer advisory service",
-  "heroTitle": "Smart Crop Yield Prediction Platform",
+  "heroTitle": "Smart Farming — Crop Yield Prediction",
   "heroSubtitle": "Register once, choose your district and panchayat village, review live weather, and generate a crop yield estimate for field planning.",
   "startPrediction": "Start Prediction",
   "farmerTrustCard": "Selected farmer location",
@@ -82,7 +82,7 @@
   "governmentSchemesText": "Add PM-KISAN, crop insurance, subsidy, and local agriculture department updates here.",
   "testimonials": "Farmer Feedback",
   "testimonialsText": "Farmers can record how predictions helped planning and irrigation decisions.",
-  "footerText": "Smart Crop Yield Prediction Platform for academic demo and farmer advisory workflows.",
+  "footerText": "Smart Farming — Crop Yield Prediction Platform for farmer advisory and field planning.",
   "months": {
     "jan": "Jan",
     "feb": "Feb",
@@ -164,5 +164,14 @@
   "predictionFormIncomplete": "Please select district, crop, season, and area before predicting.",
   "account": "Account",
   "signedInFarmer": "Farmer: {{name}}",
-  "officialVillageDataLoaded": "Official panchayat villages loaded"
+  "officialVillageDataLoaded": "Official panchayat villages loaded",
+  "iotSensors": "IoT Sensors",
+  "sensors": "Sensors",
+  "history": "History",
+  "profile": "Profile",
+  "predict": "Predict",
+  "soilTemperature": "Soil Temperature",
+  "motorStatus": "Motor Status",
+  "lastUpdated": "Last Updated",
+  "sensorOffline": "ESP32 sensor data not connected yet."
 }
